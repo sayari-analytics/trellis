@@ -26,9 +26,10 @@ export default defineConfig({
   },
   webServer: [
     {
-      // serves the repo root, so the fixture page can load /dist/index.umd.js exactly as built
-      command: `npx vite --config vite.site.config.ts --port ${UMD_PORT} --strictPort .`,
-      url: `http://localhost:${UMD_PORT}/e2e/umd.html`,
+      // plain static server over the repo root: the fixture loads /dist/index.umd.js byte-for-byte as built, with no
+      // dev-server transforms, the way a consumer loads it from unpkg
+      command: `python3 -m http.server ${UMD_PORT} --bind 127.0.0.1`,
+      url: `http://127.0.0.1:${UMD_PORT}/e2e/umd.html`,
       reuseExistingServer: !process.env.CI
     },
     {
@@ -43,7 +44,7 @@ export default defineConfig({
     }
   ],
   projects: [
-    { name: 'umd', testMatch: 'umd.e2e.ts', use: { baseURL: `http://localhost:${UMD_PORT}` } },
+    { name: 'umd', testMatch: 'umd.e2e.ts', use: { baseURL: `http://127.0.0.1:${UMD_PORT}` } },
     { name: 'native', testMatch: 'native.e2e.ts', use: { baseURL: `http://localhost:${NATIVE_PORT}` } },
     { name: 'react', testMatch: 'react.e2e.ts', use: { baseURL: `http://localhost:${REACT_PORT}` } }
   ]

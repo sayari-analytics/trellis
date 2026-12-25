@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { collectErrors, expectDrawn, hex } from './helpers'
 
 test('the built UMD bundle exposes window.trellis and renders a graph', async ({ page }) => {
-  const errors = collectErrors(page, [/favicon/])
+  const errors = collectErrors(page)
   await page.goto('/e2e/umd.html')
 
   await expect.poll(() => page.evaluate(() => (window as any).__trellisRendered === true)).toBe(true)

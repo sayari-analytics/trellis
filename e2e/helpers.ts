@@ -7,24 +7,33 @@ export const hex = (color: string): RGB => {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
 }
 
-/** Keeps the run hermetic: anything not served by the local dev servers (e.g. Google Fonts) is aborted. */
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1'])
+const isLocal = (url: URL) => LOCAL_HOSTS.has(url.hostname) || url.protocol === 'data:' || url.protocol === 'blob:'
+
+/** Keeps the run hermetic: anything not served by the local test servers (e.g. Google Fonts) is aborted. */
 export const blockExternalRequests = (page: Page) =>
   page.route(
-    (url) => url.hostname !== 'localhost' && url.protocol !== 'data:' && url.protocol !== 'blob:',
+    (url) => !isLocal(url),
     (route) => route.abort()
   )
 
 /**
- * Fails the test on any uncaught page error or console.error. Call before navigating.
- * `ignore` lists console messages that are known noise (e.g. a missing favicon).
+ * Collects every uncaught page error and console.error; assert the result is empty. Call before navigating.
+ *
+ * Only two things are tolerated: requests aborted by blockExternalRequests (net::ERR_FAILED) and a missing
+ * /favicon.ico. A failed local resource (texture, icon, font, module) is still reported. Resource-error text does
+ * not include the URL, so the favicon is matched on the message's source location.
  */
-export const collectErrors = (page: Page, ignore: RegExp[] = []) => {
+export const collectErrors = (page: Page) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`))
   page.on('console', (message) => {
-    if (message.type() === 'error' && !ignore.some((pattern) => pattern.test(message.text()))) {
-      errors.push(`console.error: ${message.text()}`)
-    }
+    if (message.type() !== 'error') return
+    const text = message.text()
+    const url = message.location().url
+    const blockedExternal = text.includes('net::ERR_FAILED') && url !== '' && !isLocal(new URL(url))
+    const missingFavicon = url.endsWith('/favicon.ico')
+    if (!blockedExternal && !missingFavicon) errors.push(`console.error: ${text}${url ? ` (${url})` : ''}`)
   })
   return errors
 }
@@ -65,11 +74,11 @@ export const countPixels = async (page: Page, locator: Locator, color: RGB, tole
 }
 
 /** Waits until at least `min` pixels of `color` are drawn (rendering is async: fonts, textures, animation frames). */
-export const expectDrawn = async (page: Page, locator: Locator, color: RGB, min: number) => {
+export const expectDrawn = async (page: Page, locator: Locator, color: RGB, min: number, timeout = 15_000) => {
   await expect
     .poll(() => countPixels(page, locator, color), {
       message: `expected at least ${min} pixels near rgb(${color.join(', ')})`,
-      timeout: 15_000
+      timeout
     })
     .toBeGreaterThanOrEqual(min)
 }
