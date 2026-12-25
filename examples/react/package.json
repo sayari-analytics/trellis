@@ -4,7 +4,7 @@
   "description": "Trellis code examples with react bindings",
   "main": "index.js",
   "devDependencies": {
-    "@vitejs/plugin-react": "^4.1.0"
+    "@vitejs/plugin-react": "^4.7.0"
   },
   "scripts": {
     "dev": "vite",
