@@ -1,0 +1,36 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>trellis UMD smoke</title>
+    <style>
+      body {
+        margin: 0;
+        background: #fff;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="graph"></div>
+    <!-- classic script, exactly how the README tells consumers to load the bundle from unpkg -->
+    <script src="/dist/index.umd.js"></script>
+    <script>
+      window.addEventListener('load', () => {
+        const renderer = new window.trellis.renderers.WebGL.Renderer({
+          container: document.getElementById('graph'),
+          width: 400,
+          height: 300
+        })
+        renderer.update({
+          nodes: [
+            { id: 'a', x: -60, y: 0, radius: 24, style: { color: '#ff0000' } },
+            { id: 'b', x: 60, y: 0, radius: 24, style: { color: '#ff0000' } }
+          ],
+          edges: [{ id: 'ab', source: 'a', target: 'b', style: { width: 2, stroke: '#0000ff' } }],
+          options: { width: 400, height: 300, x: 0, y: 0, zoom: 1 }
+        })
+        window.__trellisRendered = true
+      })
+    </script>
+  </body>
+</html>

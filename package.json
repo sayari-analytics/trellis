@@ -24,7 +24,8 @@
     "pub:pre": "./deploy.sh prerelease",
     "pub:patch": "./deploy.sh patch",
     "pub:minor": "./deploy.sh minor",
-    "pub:major": "./deploy.sh major"
+    "pub:major": "./deploy.sh major",
+    "test:e2e": "playwright test"
   },
   "source": "./src/index.umd.ts",
   "targets": {
@@ -70,6 +71,7 @@
     "stats.js": "^0.17.0"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.2",
     "@turf/clusters-kmeans": "^6.5.0",
     "@types/css-font-loading-module": "^0.0.10",
     "@types/d3-force": "^3.0.7",
