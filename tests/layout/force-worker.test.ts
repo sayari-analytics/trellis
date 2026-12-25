@@ -31,10 +31,9 @@ describe('[Layout - Force worker script]', () => {
       }
     )
     vi.stubGlobal('Worker', class {})
-    vi.stubGlobal(
-      'URL',
-      Object.assign(function URLStub() {}, { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} })
-    )
+    // Spy on the static methods instead of replacing the URL global: vitest itself uses URL at runtime (vitest >= 4)
+    vi.spyOn(URL, 'createObjectURL').mockImplementation(() => 'blob:x')
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
 
     vi.resetModules()
     await import('../../src/layout/force')
@@ -47,6 +46,7 @@ describe('[Layout - Force worker script]', () => {
   })
 
   afterEach(() => {
+    vi.restoreAllMocks()
     vi.unstubAllGlobals()
     Reflect.deleteProperty(globalThis, 'd3')
   })

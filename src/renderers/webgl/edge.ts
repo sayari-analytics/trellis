@@ -37,7 +37,7 @@ export class EdgeRenderer {
   private hitArea: EdgeHitArea
   private forwardArrow?: Arrow
   private reverseArrow?: Arrow
-  private doubleClickTimeout: NodeJS.Timeout | undefined
+  private doubleClickTimeout: ReturnType<typeof setTimeout> | undefined
   private doubleClick = false
 
   constructor(renderer: Renderer, edge: Edge, source: NodeRenderer, target: NodeRenderer) {

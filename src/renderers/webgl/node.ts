@@ -20,7 +20,7 @@ export class NodeRenderer {
 
   private hitArea: NodeHitArea
   private renderer: Renderer
-  private doubleClickTimeout: NodeJS.Timeout | undefined
+  private doubleClickTimeout: ReturnType<typeof setTimeout> | undefined
   private doubleClick = false
   private nodeMoveXOffset: number = 0
   private nodeMoveYOffset: number = 0
