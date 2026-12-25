@@ -1,0 +1,129 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>trellis e2e harness</title>
+    <style>
+      body {
+        margin: 0;
+        background: #fff;
+      }
+      #graph {
+        width: fit-content;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="graph"></div>
+    <!-- the built bundle, loaded the way the README tells consumers to -->
+    <script src="/dist/index.umd.js"></script>
+    <script>
+      /**
+       * Test harness for the WebGL renderer. Specs drive it through page.evaluate (functions can't cross that
+       * boundary, so every renderer callback is wired here and recorded in window.events).
+       *
+       * The renderer is a controlled component: gestures only emit events. `behaviour` opts into what a typical
+       * app does with them (move the dragged node, pan on viewport drag, zoom on wheel), mirroring examples/native.
+       */
+      const EVENT_NAMES = [
+        'onViewportPointerEnter',
+        'onViewportPointerDown',
+        'onViewportPointerMove',
+        'onViewportDragStart',
+        'onViewportDrag',
+        'onViewportDragEnd',
+        'onViewportPointerUp',
+        'onViewportClick',
+        'onViewportDoubleClick',
+        'onViewportPointerLeave',
+        'onViewportWheel',
+        'onNodePointerEnter',
+        'onNodePointerDown',
+        'onNodeDragStart',
+        'onNodeDrag',
+        'onNodeDragEnd',
+        'onNodePointerUp',
+        'onNodeClick',
+        'onNodeDoubleClick',
+        'onNodePointerLeave',
+        'onEdgePointerEnter',
+        'onEdgePointerDown',
+        'onEdgePointerUp',
+        'onEdgePointerLeave',
+        'onEdgeClick',
+        'onEdgeDoubleClick'
+      ]
+
+      // no animation by default, so specs never race an interpolation
+      const DEFAULT_OPTIONS = { x: 0, y: 0, zoom: 1, animateViewport: false, animateNodePosition: false, animateNodeRadius: false }
+
+      let renderer
+      let graph
+      let behaviour = {}
+      const container = document.getElementById('graph')
+
+      window.events = []
+
+      const record = (name) => (event) => {
+        window.events.push({
+          name,
+          type: event.type,
+          target: event.target && event.target.id,
+          x: event.x,
+          y: event.y,
+          dx: event.dx,
+          dy: event.dy,
+          dz: event.dz,
+          shiftKey: event.shiftKey
+        })
+
+        if (behaviour.followNodeDrag && name === 'onNodeDrag') {
+          update({
+            nodes: graph.nodes.map((node) =>
+              node.id === event.target.id ? { ...node, x: (node.x || 0) + event.dx, y: (node.y || 0) + event.dy } : node
+            )
+          })
+        } else if (behaviour.followViewport && (name === 'onViewportDrag' || name === 'onViewportWheel')) {
+          update({
+            options: {
+              x: graph.options.x + event.dx,
+              y: graph.options.y + event.dy,
+              zoom: graph.options.zoom + (event.dz || 0)
+            }
+          })
+        }
+      }
+
+      // which callbacks are wired; mount({ handlers: [...] }) narrows it (e.g. to test an app that only handles drag)
+      let handlers = {}
+      const wire = (names) => Object.fromEntries(names.map((name) => [name, record(name)]))
+
+      const update = (patch) => {
+        graph = {
+          nodes: patch.nodes ?? graph.nodes,
+          edges: patch.edges ?? graph.edges,
+          options: { ...graph.options, ...patch.options, ...handlers }
+        }
+        renderer.update(graph)
+      }
+
+      window.harness = {
+        mount({ width = 400, height = 300, nodes = [], edges = [], options = {}, behaviour: b = {}, handlers: only = EVENT_NAMES }) {
+          handlers = wire(only)
+          if (renderer) renderer.delete()
+          window.events = []
+          behaviour = b
+          renderer = new window.trellis.renderers.WebGL.Renderer({ container, width, height })
+          graph = { nodes, edges, options: { ...DEFAULT_OPTIONS, width, height, ...options, ...handlers } }
+          renderer.update(graph)
+        },
+        update,
+        graph: () => JSON.parse(JSON.stringify({ nodes: graph.nodes, edges: graph.edges, options: graph.options })),
+        delete() {
+          renderer.delete()
+          renderer = undefined
+        }
+      }
+    </script>
+  </body>
+</html>
