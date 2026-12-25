@@ -48,23 +48,22 @@ const edge = (id: string, source: string, target: string): Edge => ({ id, source
 
 describe('[Layout - Force]', () => {
   let Force: typeof import('../../src/layout/force')
-  let createObjectURL: ReturnType<typeof vi.fn>
-  let revokeObjectURL: ReturnType<typeof vi.fn>
+  let createObjectURL: ReturnType<typeof vi.spyOn>
+  let revokeObjectURL: ReturnType<typeof vi.spyOn>
 
   beforeEach(async () => {
     FakeWorker.instances = []
-    createObjectURL = vi.fn(() => 'blob:fake-worker')
-    revokeObjectURL = vi.fn()
     vi.stubGlobal('Worker', FakeWorker)
-    vi.stubGlobal(
-      'URL',
-      Object.assign(function URLStub() {}, { createObjectURL, revokeObjectURL })
-    )
+    // Spy on the static methods instead of replacing the URL global: vitest itself uses URL at runtime,
+    // so stubbing the whole constructor breaks the test runner (vitest >= 4).
+    createObjectURL = vi.spyOn(URL, 'createObjectURL').mockImplementation(() => 'blob:fake-worker')
+    revokeObjectURL = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
     vi.resetModules()
     Force = await import('../../src/layout/force')
   })
 
   afterEach(() => {
+    vi.restoreAllMocks()
     vi.unstubAllGlobals()
   })
 
