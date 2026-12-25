@@ -146,7 +146,7 @@ export class Renderer {
   assets = new AssetManager()
 
   private doubleClick = false
-  private doubleClickTimeout: NodeJS.Timeout | undefined
+  private doubleClickTimeout: ReturnType<typeof setTimeout> | undefined
   private renderedPosition = false
   private interpolateX?: (dt: number) => { value: number; done: boolean }
   private interpolateY?: (dt: number) => { value: number; done: boolean }
