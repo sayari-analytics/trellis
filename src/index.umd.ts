@@ -13,7 +13,6 @@ import * as NativeSelectionBindings from './bindings/native/selection'
 import * as NativeZoomBindings from './bindings/native/zoom'
 import * as Image from './renderers/image'
 import * as utils from '.'
-
 ;(window as any).trellis = {
   layout: { Cluster, Force, Hierarchy, Fisheye, Collide, Components },
   renderers: { WebGL, Image },
