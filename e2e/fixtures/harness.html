@@ -118,6 +118,8 @@
           renderer.update(graph)
         },
         update,
+        // the viewport as currently drawn (mid-animation values while animateViewport interpolates)
+        view: () => ({ x: renderer.x, y: renderer.y, zoom: renderer.zoom }),
         graph: () => JSON.parse(JSON.stringify({ nodes: graph.nodes, edges: graph.edges, options: graph.options })),
         delete() {
           renderer.delete()

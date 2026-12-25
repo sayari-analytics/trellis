@@ -43,14 +43,16 @@ test.describe('[Renderer] lifecycle', () => {
   })
 
   test('creating and deleting many renderers releases their WebGL contexts', async ({ page }) => {
+    // each cycle creates a WebGL context and draws a frame; slow under load
+    test.setTimeout(90_000)
     const { canvas, finish } = await openHarness(page)
     const warnings: string[] = []
     page.on('console', (message) => {
       if (/WebGL/i.test(message.text())) warnings.push(`${message.type()}: ${message.text()}`)
     })
     // Chrome keeps at most ~16 live WebGL contexts and evicts the oldest with a console warning, so a leak shows up
-    // well before 30 cycles
-    for (let i = 0; i < 30; i++) {
+    // well before 20 cycles
+    for (let i = 0; i < 20; i++) {
       await mount(page, { nodes: [node] })
     }
     await expectStats(page, canvas, RED, (s) => s.count > 0, 'last renderer still draws')

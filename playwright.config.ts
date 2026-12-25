@@ -20,6 +20,9 @@ export default defineConfig({
   // every test drives a software-rendered WebGL canvas; more than a couple of concurrent pages starve each other's
   // render loop and turn 4s tests into 25s timeouts (measured: 5 workers locally)
   workers: 2,
+  // a pixel poll takes a full screenshot per attempt; under load one screenshot alone can take seconds, so give polls
+  // room for several attempts (measured: a 10s poll managed a single screenshot during a loaded 5x repeat run)
+  expect: { timeout: 15_000 },
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['github'], ['list']] : 'list',

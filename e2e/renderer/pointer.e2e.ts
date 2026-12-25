@@ -226,9 +226,10 @@ test.describe('[Renderer] viewport pointer events', () => {
     await finish()
   })
 
-  test('dragging empty space pans the view when the app applies the deltas', async ({ page }) => {
+  test('dragging empty space pans the view by exactly the drag distance (no inertia)', async ({ page }) => {
     const { canvas, finish } = await openHarness(page)
-    await mount(page, { ...scene, behaviour: { followViewport: true } })
+    // dragInertia 0 disables the post-release glide, so the pan is exactly the pointer movement
+    await mount(page, { ...scene, options: { dragInertia: 0 }, behaviour: { followViewport: true } })
     await expectStats(page, canvas, RED, (s) => s.count > 0, 'scene drawn')
     const before = await colorStats(page, canvas, RED)
 
@@ -241,11 +242,65 @@ test.describe('[Renderer] viewport pointer events', () => {
     await waitForEvent(page, 'onViewportDragEnd')
     const names = await eventNames(page)
     expect(names.indexOf('onViewportDragStart')).toBeLessThan(names.indexOf('onViewportDrag'))
+    expect((await events(page)).some((e) => e.type === 'viewportDragDecelarate')).toBe(false)
     // the content follows the pointer: everything shifts by (+50, +30) on screen
     const after = await expectStats(page, canvas, RED, (s) => s.centroid !== null && s.centroid.x > before.centroid!.x + 40, 'view panned')
-    expect(after.centroid!.x - before.centroid!.x).toBeCloseTo(50, -1)
-    expect(after.centroid!.y - before.centroid!.y).toBeCloseTo(30, -1)
+    expect(Math.abs(after.centroid!.x - before.centroid!.x - 50)).toBeLessThanOrEqual(1.5)
+    expect(Math.abs(after.centroid!.y - before.centroid!.y - 30)).toBeLessThanOrEqual(1.5)
     expect(names).not.toContain('onViewportClick')
+    await finish()
+  })
+
+  test('with drag inertia (default), the view keeps gliding in the drag direction after release', async ({ page }) => {
+    const { canvas, finish } = await openHarness(page)
+    await mount(page, { ...scene, behaviour: { followViewport: true } })
+    await expectStats(page, canvas, RED, (s) => s.count > 0, 'scene drawn')
+
+    // A flick: the renderer derives release velocity from viewport positions sampled in the last 100ms before pointer
+    // up, so the pointer must still be moving at release. page.mouse can't guarantee that timing under load (each
+    // call is a round trip), so the gesture is dispatched in the page on a fixed ~16ms cadence.
+    const from = await pagePoint(canvas, EMPTY.x, EMPTY.y)
+    await page.evaluate(async ({ x, y }) => {
+      const target = document.querySelector('#graph canvas')!
+      const fire = (type: string, clientX: number, buttons: number) =>
+        target.dispatchEvent(
+          new PointerEvent(type, {
+            clientX,
+            clientY: y,
+            buttons,
+            button: 0,
+            pointerId: 1,
+            pointerType: 'mouse',
+            isPrimary: true,
+            bubbles: true
+          })
+        )
+      fire('pointerdown', x, 1)
+      for (let i = 1; i <= 6; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 16))
+        fire('pointermove', x + i * 12, 1)
+      }
+      fire('pointerup', x + 72, 0)
+    }, from)
+
+    // deceleration events continue after the pointer is released, all in the drag direction (content moves right,
+    // so the view's x decreases: dx < 0), and the glide ends on its own
+    await expect.poll(async () => (await events(page)).filter((e) => e.type === 'viewportDragDecelarate').length).toBeGreaterThan(2)
+    const glide = (await events(page)).filter((e) => e.type === 'viewportDragDecelarate')
+    expect(glide.every((e) => e.dx! < 0)).toBe(true)
+    const viewX = async () => (await page.evaluate(() => (window as any).harness.graph())).options.x as number
+    await expect
+      .poll(
+        async () => {
+          const a = await viewX()
+          await page.waitForTimeout(300)
+          return Math.abs((await viewX()) - a)
+        },
+        { message: 'glide comes to rest' }
+      )
+      .toBeLessThan(0.01)
+    // the view travelled further than the 72px the pointer moved
+    expect(await viewX()).toBeLessThan(-72)
     await finish()
   })
 

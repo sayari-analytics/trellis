@@ -137,7 +137,7 @@ export const expectStats = async (
   message: string,
   options: StatsOptions = {}
 ) => {
-  await expect.poll(async () => predicate(await colorStats(page, locator, color, options)), { message, timeout: 10_000 }).toBe(true)
+  await expect.poll(async () => predicate(await colorStats(page, locator, color, options)), { message }).toBe(true)
   return colorStats(page, locator, color, options)
 }
 

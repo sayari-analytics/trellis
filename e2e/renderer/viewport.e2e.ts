@@ -78,11 +78,31 @@ test.describe('[Renderer] viewport options', () => {
     await mount(page, { nodes: [red('a', 0, 0)], options: { animateViewport: 800 } })
     await expectStats(page, canvas, RED, centroidNear({ x: 200, y: 150 }), 'a centred')
 
-    await update(page, { options: { x: -150 } })
-    // mid-animation the node is somewhere between its start (200) and end (350) positions
-    const mid = await expectStats(page, canvas, RED, (s) => s.centroid !== null && s.centroid.x > 205 && s.centroid.x < 345, 'in transit')
-    expect(mid.centroid!.x).toBeLessThan(345)
-    await expectStats(page, canvas, RED, centroidNear({ x: 350, y: 150 }), 'arrives')
+    // sample the drawn viewport on every animation frame in the page (a screenshot can be slower than the animation)
+    const samples: number[] = await page.evaluate(
+      () =>
+        new Promise((resolve) => {
+          const harness = (window as any).harness
+          const xs: number[] = []
+          harness.update({ options: { x: -150 } })
+          const start = performance.now()
+          const frame = () => {
+            xs.push(harness.view().x)
+            if (performance.now() - start < 1500) requestAnimationFrame(frame)
+            else resolve(xs)
+          }
+          requestAnimationFrame(frame)
+        })
+    )
+    // it passes through intermediate values, monotonically, and ends exactly at the target
+    const intermediate = samples.filter((x) => x < -1 && x > -149)
+    expect(intermediate.length, 'frames drawn mid-animation').toBeGreaterThan(5)
+    expect(
+      samples.every((x, i) => i === 0 || x <= samples[i - 1] + 1e-9),
+      'monotonic'
+    ).toBe(true)
+    expect(samples[samples.length - 1]).toBe(-150)
+    await expectStats(page, canvas, RED, centroidNear({ x: 350, y: 150 }), 'drawn at the new view')
     await finish()
   })
 })

@@ -33,7 +33,7 @@
       const selectionControl = Selection.Control({ container })
       const downloadControl = Download.Control({ container })
 
-      let options = { width: 400, height: 300, x: 0, y: 0, zoom: 1, minZoom: 0.5, maxZoom: 2.5, animateViewport: false }
+      let options = { width: 400, height: 300, x: 0, y: 0, zoom: 1, minZoom: 0.5, maxZoom: 2.5, animateViewport: false, dragInertia: 0 }
 
       const render = () => {
         zoomControl({
