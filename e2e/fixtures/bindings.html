@@ -1,0 +1,82 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>trellis e2e native bindings</title>
+    <style>
+      body {
+        margin: 0;
+        background: #fff;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="graph"></div>
+    <script src="/dist/index.umd.js"></script>
+    <script>
+      /**
+       * A small app wired the way a consumer uses the native bindings: renderer + Zoom, Selection and Download
+       * controls. Control callbacks are recorded in window.events; the app applies zoom and pan to the view.
+       */
+      const { WebGL } = window.trellis.renderers
+      const { Zoom, Selection, Download } = window.trellis.bindings.native
+      const container = document.getElementById('graph')
+      window.events = []
+      const record = (name, extra = {}) => window.events.push({ name, ...extra })
+
+      const nodes = [
+        { id: 'a', x: -60, y: 0, radius: 16, style: { color: '#ff0000', stroke: [{ color: '#ff0000', width: 1 }] } },
+        { id: 'b', x: 60, y: 0, radius: 16, style: { color: '#ff0000', stroke: [{ color: '#ff0000', width: 1 }] } }
+      ]
+      const renderer = new WebGL.Renderer({ container, width: 400, height: 300 })
+      const zoomControl = Zoom.Control({ container })
+      const selectionControl = Selection.Control({ container })
+      const downloadControl = Download.Control({ container })
+
+      let options = { width: 400, height: 300, x: 0, y: 0, zoom: 1, minZoom: 0.5, maxZoom: 2.5, animateViewport: false, dragInertia: 0 }
+
+      const render = () => {
+        zoomControl({
+          top: 10,
+          left: 10,
+          onZoomIn: () => {
+            record('zoomIn')
+            options = { ...options, zoom: Zoom.clampZoom(options.minZoom, options.maxZoom, options.zoom / 0.6) }
+            render()
+          },
+          onZoomOut: () => {
+            record('zoomOut')
+            options = { ...options, zoom: Zoom.clampZoom(options.minZoom, options.maxZoom, options.zoom * 0.6) }
+            render()
+          }
+        })
+
+        const selection = selectionControl({
+          top: 80,
+          left: 10,
+          onSelection: (event) => record('selection', { x: event.x, y: event.y, radius: event.radius }),
+          onViewportDrag: (event) => {
+            record('viewportDrag', { dx: event.dx, dy: event.dy })
+            options = { ...options, x: options.x + event.dx, y: options.y + event.dy }
+            render()
+          }
+        })
+
+        downloadControl({
+          top: 120,
+          left: 10,
+          fileName: 'graph.txt',
+          onClick: () => {
+            record('download')
+            return Promise.resolve('data:text/plain;charset=utf-8,trellis%20export')
+          }
+        })
+
+        renderer.update({ nodes, edges: [], options: { ...options, ...selection } })
+      }
+
+      render()
+      window.view = () => ({ x: options.x, y: options.y, zoom: options.zoom })
+    </script>
+  </body>
+</html>
