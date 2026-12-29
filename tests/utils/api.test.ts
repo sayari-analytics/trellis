@@ -311,9 +311,7 @@ describe('[Utils - api]', () => {
       expect(result[0].nodes[0]).toBe(a)
     })
 
-    // KNOWN BUG: only the outer adjacency map uses Object.create(null); the inner `{}` collides with
-    // Object.prototype keys, so a target id of "constructor" throws `push is not a function`.
-    it.fails('handles node ids that collide with Object.prototype keys', () => {
+    it('handles node ids that collide with Object.prototype keys', () => {
       const result = connectedComponents({
         nodes: [node('constructor'), node('toString')],
         edges: [edge('e', 'constructor', 'toString')]
