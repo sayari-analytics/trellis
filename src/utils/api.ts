@@ -115,19 +115,19 @@ export const equals = <T>(a: T, b: T) => {
 
 export const connectedComponents = <N extends Node, E extends Edge>(graph: { nodes: N[]; edges: E[] }): { nodes: N[]; edges: E[] }[] => {
   const adjacencyList: Record<string, Record<string, E[]>> = Object.create(null)
-  const nodes: Record<string, N> = {}
+  const nodes: Record<string, N> = Object.create(null)
   const visited = new Set<string>()
   const components: { nodes: Record<string, N>; edges: Record<string, E> }[] = []
 
   for (const edge of graph.edges) {
     if (adjacencyList[edge.source] === undefined) {
-      adjacencyList[edge.source] = {}
+      adjacencyList[edge.source] = Object.create(null)
     }
     if (adjacencyList[edge.source][edge.target] === undefined) {
       adjacencyList[edge.source][edge.target] = []
     }
     if (adjacencyList[edge.target] === undefined) {
-      adjacencyList[edge.target] = {}
+      adjacencyList[edge.target] = Object.create(null)
     }
     if (adjacencyList[edge.target][edge.source] === undefined) {
       adjacencyList[edge.target][edge.source] = []
@@ -149,9 +149,10 @@ export const connectedComponents = <N extends Node, E extends Edge>(graph: { nod
     visited.add(id)
     const toVisit = [id]
     const component: { nodes: Record<string, N>; edges: Record<string, E> } = {
-      nodes: { [id]: nodes[id] },
-      edges: {}
+      nodes: Object.create(null),
+      edges: Object.create(null)
     }
+    component.nodes[id] = nodes[id]
 
     while (toVisit.length > 0) {
       const next = adjacencyList[toVisit.pop()!]
